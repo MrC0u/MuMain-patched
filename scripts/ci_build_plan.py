@@ -86,7 +86,10 @@ def build_plan(event_name, ref, repository, event, paths):
     main_push = event_name == "push" and ref == MAIN_REF
     # Every system builds every PR, so a break shows before the merge, and every main push, which saves the caches
     # the next PRs start from.
-    build = release or (native and (pull_request or main_push))
+    # Fork-only CI: manual dispatch always builds the native jobs, so a fork can
+    # produce a Windows artifact without being the upstream repository. Scheduled
+    # runs stay governed by `release` as before.
+    build = release or event_name == "workflow_dispatch" or (native and (pull_request or main_push))
     return {
         "linux": build,
         "macos": build,
