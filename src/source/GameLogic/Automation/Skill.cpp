@@ -16,6 +16,7 @@ extern MovementSkill g_MovementSkill;
 extern int SelectedCharacter;
 extern int TargetX;
 extern int TargetY;
+extern bool SelectFlag;
 
 namespace GameLogic::Automation
 {
@@ -207,7 +208,20 @@ SkillResult CastSkill(ActionSkillType skill, bool targetRequired, int targetKey,
     g_MovementSkill.m_iSkill = skill;
     g_MovementSkill.m_bMagic = true;
 
+    // ExecuteSkill calls CheckTarget, which normally re-aims at the mouse
+    // selection or the mouse ground cursor. That is correct for manual play,
+    // but here it would overwrite the target which AimAtSelf/AimAtTarget just
+    // calculated: a buff would be cast at the mouse tile, and with the cursor
+    // at a screen edge the helper would walk there forever. Hide the mouse
+    // selection for the duration of the cast so the prepared TargetX/TargetY
+    // survive; CheckTarget then keeps them and returns false.
+    const int previousSelection = SelectedCharacter;
+    const bool previousSelectFlag = SelectFlag;
+    SelectedCharacter = -1;
+    SelectFlag = false;
     const int executed = GameLogic::Combat::ExecuteSkill(Hero, skill, skillDistance);
+    SelectedCharacter = previousSelection;
+    SelectFlag = previousSelectFlag;
     // With auto-attack on, ExecuteSkill arms the per-frame repeat (Attacking = 2), which would recast
     // this skill before the caller picks the next one; -1 is the state with auto-attack off.
     Attacking = -1;
